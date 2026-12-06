@@ -1,40 +1,32 @@
-# dsh-dafeiyu
+﻿# dsh-dafeiyu
 
-大肥鱼桌宠 · DeepSeek Harness 插件（个人维护版）
-
-## 安装
+澶ц偉楸兼瀹?路 DeepSeek Harness 鎻掍欢锛堜釜浜虹淮鎶ょ増锛?
+## 瀹夎
 
 ```bash
 dsh plugin add github:Neil932/dsh-dafeiyu
 ```
 
-## 玩法
+## 鐜╂硶
 
-| 操作 | 效果 |
+| 鎿嶄綔 | 鏁堟灉 |
 |---|---|
-| 点击 | 蹦一下 + 随机说一句碎碎念 |
-| 按住拖动 | 拖出后变成浮动位置，坐标保存在 localStorage，刷新/重开都还在 |
-| 右键「回到原位」 | 解除浮动，回到输入框下方 |
-| 右键 | 菜单：投喂 / 说句话 / 去睡觉 / 回到原位 / 收起 |
-| 收起后 | 变成 🐟 小按钮，点一下叫回来 |
-| 90 秒无互动 | 自己睡着（闭眼 + z） |
+| 鐐瑰嚮 | 韫︿竴涓?+ 闅忔満璇翠竴鍙ョ纰庡康 |
+| 鎸変綇鎷栧姩 | 楸艰窡鐫€榧犳爣绉诲姩锛堣寖鍥撮檺鍒跺湪 卤320px 鍐咃紝闃叉鎷栨病锛夛紝鍋忕Щ閲忓瓨鍦?localStorage |
+| 鍙抽敭銆屽洖鍒板師浣嶃€?| 鍋忕Щ褰掗浂锛屽洖鍒拌緭鍏ユ涓嬫柟鐨勫師濮嬩綅缃?|
+| 鍙抽敭 | 鑿滃崟锛氭姇鍠?/ 璇村彞璇?/ 鍘荤潯瑙?/ 鍥炲埌鍘熶綅 / 鏀惰捣 |
+| 鏀惰捣鍚?| 鍙樻垚 馃悷 灏忔寜閽紝鐐逛竴涓嬪彨鍥炴潵 |
+| 90 绉掓棤浜掑姩 | 鑷繁鐫＄潃锛堥棴鐪?+ z锛?|
 
-纯装饰：不发送网络请求、不读取对话内容、不改变 DSH 的任何状态；数据只写 localStorage（`dsh-dafeiyu:pos:v1`、`dsh-dafeiyu:hidden:v1`）。
+绾楗帮細涓嶅彂閫佺綉缁滆姹傘€佷笉璇诲彇瀵硅瘽鍐呭銆佷笉鏀瑰彉 DSH 鐨勪换浣曠姸鎬侊紱鏁版嵁鍙啓 localStorage锛坄dsh-dafeiyu:pos:v1`銆乣dsh-dafeiyu:hidden:v1`锛夈€?
+## 璇存槑
 
-## 说明
+- 涓婃父椤圭洰锛歔QCYTSN/dsh-dafeiyu](https://github.com/QCYTSN/dsh-dafeiyu)锛圡IT锛夛紝鏈」鐩笌鍏跺悓鍚嶄絾涓虹嫭绔嬪疄鐜?- 娓叉煋鍦?`conversation.composer.dock` 妲戒綅锛涢粯璁ゅ唴鑱斿湪杈撳叆妗嗕笅鏂癸紝鎷栧姩鍚庢墠鍒囧埌 `position: fixed` 娴姩
+- 璁稿彲璇侊細MIT
 
-- 上游项目：[QCYTSN/dsh-dafeiyu](https://github.com/QCYTSN/dsh-dafeiyu)（MIT），本项目与其同名但为独立实现
-- 渲染在 `conversation.composer.dock` 槽位；默认内联在输入框下方，拖动后才切到 `position: fixed` 浮动
-- 许可证：MIT
-
-## 结构
+## 缁撴瀯
 
 ```
-package.json        # dsh.bundle.patch + dsh.client 声明
-cordis.patch.yml    # 插入 dafeiyu 插件行
-index.js            # 宿主半侧（空实现）
-client.js           # 浏览器半侧：鱼、拖动、气泡、右键菜单
-locale/en.json      # 英文标题与描述
-locale/zh.json      # 中文标题与描述
-icon.svg            # 插件图标
+package.json        # dsh.bundle.patch + dsh.client 澹版槑
+cordis.patch.yml    # 鎻掑叆 dafeiyu 鎻掍欢琛?index.js            # 瀹夸富鍗婁晶锛堢┖瀹炵幇锛?client.js           # 娴忚鍣ㄥ崐渚э細楸笺€佹嫋鍔ㄣ€佹皵娉°€佸彸閿彍鍗?locale/en.json      # 鑻辨枃鏍囬涓庢弿杩?locale/zh.json      # 涓枃鏍囬涓庢弿杩?icon.svg            # 鎻掍欢鍥炬爣
 ```

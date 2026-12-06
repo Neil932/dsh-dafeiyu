@@ -4,7 +4,7 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
 
-    const POS_KEY = 'dsh-dafeiyu:pos:v2';
+    const POS_KEY = 'dsh-dafeiyu:offset:v3';
 
     const TEXT = {
       zh: {
@@ -24,11 +24,12 @@ window.__ModuleLoader__.load({
     const t = TEXT[LANG];
 
     const CSS = [
-      '.dafeiyu-anchor{display:inline-flex;align-items:flex-end;justify-content:center;width:68px;height:48px;pointer-events:none;vertical-align:bottom;}',
-      '.dafeiyu-float{position:fixed;z-index:2147483000;pointer-events:none;user-select:none;-webkit-user-select:none;}',
-      '.dafeiyu-hit{pointer-events:auto;cursor:grab;touch-action:none;display:block;position:relative;}',
+      '.dafeiyu-anchor{display:inline-flex;align-items:flex-end;justify-content:center;width:68px;height:48px;',
+      'position:relative;pointer-events:none;vertical-align:bottom;touch-action:none;}',
+      '.dafeiyu-hit{pointer-events:auto;cursor:grab;touch-action:none;display:block;}',
+      '.dafeiyu-hit[data-drag="1"]{cursor:grabbing;}',
       '.dafeiyu-fish{width:64px;height:44px;display:block;transform-origin:50% 85%;animation:dafeiyu-bob 3.4s ease-in-out infinite;}',
-      '.dafeiyu-fish[data-drag="1"]{cursor:grabbing;animation-play-state:paused;}',
+      '.dafeiyu-hit[data-drag="1"] .dafeiyu-fish{animation-play-state:paused;}',
       '.dafeiyu-fish[data-mood="happy"]{animation:dafeiyu-happy 1.1s ease-in-out infinite;}',
       '.dafeiyu-fish[data-mood="sleep"]{animation:dafeiyu-sleep 5s ease-in-out infinite;}',
       '.dafeiyu-fish[data-mood="eat"]{animation:dafeiyu-eat .55s ease-in-out infinite;}',
@@ -56,28 +57,26 @@ window.__ModuleLoader__.load({
       '@media (prefers-reduced-motion:reduce){.dafeiyu-fish,.dafeiyu-tail{animation:none !important;}}',
     ].join('');
 
-    function readStore(key, fallback) {
+    const OFFSET_LIMIT = 320;
+
+    function readOffset() {
       try {
-        const raw = window.localStorage.getItem(key);
-        return raw == null ? fallback : JSON.parse(raw);
+        const raw = window.localStorage.getItem(POS_KEY);
+        if (!raw) return { x: 0, y: 0 };
+        const v = JSON.parse(raw);
+        return {
+          x: Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, Number(v.x) || 0)),
+          y: Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, Number(v.y) || 0)),
+        };
       } catch (_) {
-        return fallback;
+        return { x: 0, y: 0 };
       }
     }
 
-    function writeStore(key, value) {
+    function writeOffset(v) {
       try {
-        window.localStorage.setItem(key, JSON.stringify(value));
+        window.localStorage.setItem(POS_KEY, JSON.stringify(v));
       } catch (_) { /* storage unavailable */ }
-    }
-
-    function clampPos(p) {
-      const vw = window.innerWidth || 1280;
-      const vh = window.innerHeight || 800;
-      return {
-        x: Math.min(Math.max(4, p.x), Math.max(4, vw - 76)),
-        y: Math.min(Math.max(4, p.y), Math.max(4, vh - 60)),
-      };
     }
 
     function Fish(props) {
@@ -108,33 +107,26 @@ window.__ModuleLoader__.load({
         viewBox: '0 0 64 44',
         className: 'dafeiyu-fish',
         'data-mood': mood,
-        'data-drag': props.dragging ? '1' : '0',
         role: 'img',
         'aria-label': LANG === 'zh' ? '大肥鱼桌宠' : 'Dafeiyu pet',
       }, kids);
     }
 
     function Pet() {
-      const stored = readStore(POS_KEY, null);
-      const [pos, setPos] = React.useState(function () {
-        return stored && typeof stored.x === 'number' ? clampPos(stored) : { x: 0, y: 0 };
-      });
-      const [detached, setDetached] = React.useState(function () {
-        return !!(stored && stored.detached === true);
-      });
+      const [offset, setOffset] = React.useState(readOffset);
       const [hidden, setHidden] = React.useState(false);
       const [mood, setMood] = React.useState('normal');
       const [bubble, setBubble] = React.useState('');
       const [menu, setMenu] = React.useState(false);
       const [dragging, setDragging] = React.useState(false);
 
-      const posRef = React.useRef(pos);
+      const offsetRef = React.useRef(offset);
       const dragRef = React.useRef(null);
       const movedRef = React.useRef(false);
       const lastActRef = React.useRef(Date.now());
       const moodTimer = React.useRef(null);
 
-      posRef.current = pos;
+      offsetRef.current = offset;
 
       const touch = React.useCallback(function () { lastActRef.current = Date.now(); }, []);
 
@@ -188,15 +180,15 @@ window.__ModuleLoader__.load({
           if (!d) return;
           const dx = e.clientX - d.cx;
           const dy = e.clientY - d.cy;
-          if (!movedRef.current && Math.abs(dx) + Math.abs(dy) > 4) movedRef.current = true;
-          if (movedRef.current) setPos(clampPos({ x: d.px + dx, y: d.py + dy }));
+          if (!movedRef.current && Math.abs(dx) + Math.abs(dy) > 6) movedRef.current = true;
+          if (!movedRef.current) return;
+          setOffset({
+            x: Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, d.ox + dx)),
+            y: Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, d.oy + dy)),
+          });
         };
         const onUp = function () {
-          if (dragRef.current && movedRef.current) {
-            const p = posRef.current;
-            setDetached(true);
-            writeStore(POS_KEY, { x: p.x, y: p.y, detached: true });
-          }
+          if (dragRef.current && movedRef.current) writeOffset(offsetRef.current);
           dragRef.current = null;
           setDragging(false);
         };
@@ -214,16 +206,7 @@ window.__ModuleLoader__.load({
         if (e.button === 2) return;
         touch();
         movedRef.current = false;
-        const rect = e.currentTarget.getBoundingClientRect();
-        dragRef.current = {
-          cx: e.clientX,
-          cy: e.clientY,
-          px: detached ? pos.x : rect.left,
-          py: detached ? pos.y : rect.top,
-          left: rect.left,
-          top: rect.top,
-        };
-        if (!detached) setPos(clampPos({ x: rect.left, y: rect.top }));
+        dragRef.current = { cx: e.clientX, cy: e.clientY, ox: offset.x, oy: offset.y };
         setDragging(true);
         setMenu(false);
       };
@@ -246,20 +229,16 @@ window.__ModuleLoader__.load({
         { id: 'feed', label: t.feed, run: function () { flashMood('eat', 3000); say(t.fed); } },
         { id: 'talk', label: t.talk, run: function () { flashMood('happy', 2600); say(); } },
         { id: 'sleep', label: mood === 'sleep' ? t.wake : t.sleep, run: function () { setMood(mood === 'sleep' ? 'normal' : 'sleep'); } },
-        { id: 'reset', label: t.reset, run: function () {
-          setDetached(false);
-          setPos({ x: 0, y: 0 });
-          try { window.localStorage.removeItem(POS_KEY); } catch (_) { /* ignore */ }
-        } },
+        { id: 'reset', label: t.reset, run: function () { setOffset({ x: 0, y: 0 }); writeOffset({ x: 0, y: 0 }); } },
         { id: 'hide', label: t.hide, run: function () { setHidden(true); } },
       ];
 
-      const wrapperProps = detached
-        ? { className: 'dafeiyu-float', style: { left: pos.x + 'px', top: pos.y + 'px' } }
-        : { className: 'dafeiyu-anchor' };
+      const transform = offset.x || offset.y
+        ? 'translate(' + offset.x + 'px,' + offset.y + 'px)'
+        : undefined;
 
       if (hidden) {
-        return h('div', { className: 'dafeiyu-anchor' },
+        return h('div', { className: 'dafeiyu-anchor', style: { transform: transform } },
           h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
           h('button', {
             type: 'button',
@@ -271,14 +250,15 @@ window.__ModuleLoader__.load({
         );
       }
 
-      return h('div', wrapperProps,
+      return h('div', { className: 'dafeiyu-anchor', style: { transform: transform } },
         h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
         h('div', {
           className: 'dafeiyu-hit',
+          'data-drag': dragging ? '1' : '0',
           onPointerDown: onPointerDown,
           onClick: onClick,
           onContextMenu: onContextMenu,
-        }, h(Fish, { mood: mood, dragging: dragging })),
+        }, h(Fish, { mood: mood })),
         bubble ? h('div', { className: 'dafeiyu-bubble', role: 'status' }, bubble) : null,
         menu ? h('div', { className: 'dafeiyu-menu', onPointerDown: function (e) { e.stopPropagation(); } },
           items.map(function (item) {
@@ -292,6 +272,28 @@ window.__ModuleLoader__.load({
       );
     }
 
+    class Boundary extends React.Component {
+      constructor(props) {
+        super(props);
+        this.state = { failed: false };
+      }
+
+      static getDerivedStateFromError() {
+        return { failed: true };
+      }
+
+      componentDidCatch(err) {
+        if (typeof console !== 'undefined' && console.error) console.error('[dafeiyu] crashed:', err);
+      }
+
+      render() {
+        if (this.state.failed) {
+          return h('div', { className: 'dafeiyu-anchor', title: 'dafeiyu crashed' }, '🐟');
+        }
+        return this.props.children;
+      }
+    }
+
     return {
       inject: ['slots'],
       apply(ctx) {
@@ -301,7 +303,7 @@ window.__ModuleLoader__.load({
               name: 'conversation.composer.dock',
               id: 'dafeiyu-dock',
               order: 5,
-            }, Pet);
+            }, function DafeiyuEntry() { return h(Boundary, null, h(Pet)); });
           });
         } catch (err) {
           if (typeof console !== 'undefined' && console.warn) {
