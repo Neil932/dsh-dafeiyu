@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Dafeiyu pet",
-    "description": "Draws a small blue fat fish at the bottom of the message composer; it bobs gently while you write. Decorative only: it sends no network requests, never reads your conversation, and changes no state. Turn the plugin off in Plugins to hide it."
+    "description": "A small blue fat fish floats over the page. Click it to hear a random line and make it hop; drag it anywhere and the position is remembered in the browser; right-click it for a menu with feed, talk, sleep, reset position and hide. It sleeps on its own after 90 seconds without interaction and becomes a small fish button when hidden. Decorative only: no network requests, no conversation access, no state changes outside localStorage."
   }
 }
