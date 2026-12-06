@@ -13,7 +13,8 @@ dsh plugin add github:Neil932/dsh-dafeiyu
 | 操作 | 效果 |
 |---|---|
 | 点击 | 蹦一下 + 随机说一句碎碎念 |
-| 按住拖动 | 拖到页面任意位置，位置保存在 localStorage，刷新/重开都还在 |
+| 按住拖动 | 拖出后变成浮动位置，坐标保存在 localStorage，刷新/重开都还在 |
+| 右键「回到原位」 | 解除浮动，回到输入框下方 |
 | 右键 | 菜单：投喂 / 说句话 / 去睡觉 / 回到原位 / 收起 |
 | 收起后 | 变成 🐟 小按钮，点一下叫回来 |
 | 90 秒无互动 | 自己睡着（闭眼 + z） |
@@ -23,7 +24,7 @@ dsh plugin add github:Neil932/dsh-dafeiyu
 ## 说明
 
 - 上游项目：[QCYTSN/dsh-dafeiyu](https://github.com/QCYTSN/dsh-dafeiyu)（MIT），本项目与其同名但为独立实现
-- 渲染在 `shell.overlay` 槽位；如果该槽位不可用，会退回到 `conversation.composer.dock`
+- 渲染在 `conversation.composer.dock` 槽位；默认内联在输入框下方，拖动后才切到 `position: fixed` 浮动
 - 许可证：MIT
 
 ## 结构

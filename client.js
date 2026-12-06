@@ -4,8 +4,7 @@ window.__ModuleLoader__.load({
     const React = require('react');
     const h = React.createElement;
 
-    const POS_KEY = 'dsh-dafeiyu:pos:v1';
-    const HIDE_KEY = 'dsh-dafeiyu:hidden:v1';
+    const POS_KEY = 'dsh-dafeiyu:pos:v2';
 
     const TEXT = {
       zh: {
@@ -25,8 +24,9 @@ window.__ModuleLoader__.load({
     const t = TEXT[LANG];
 
     const CSS = [
-      '.dafeiyu-root{position:fixed;z-index:2147483000;pointer-events:none;user-select:none;-webkit-user-select:none;}',
-      '.dafeiyu-hit{pointer-events:auto;cursor:grab;touch-action:none;display:block;}',
+      '.dafeiyu-anchor{display:inline-flex;align-items:flex-end;justify-content:center;width:68px;height:48px;pointer-events:none;vertical-align:bottom;}',
+      '.dafeiyu-float{position:fixed;z-index:2147483000;pointer-events:none;user-select:none;-webkit-user-select:none;}',
+      '.dafeiyu-hit{pointer-events:auto;cursor:grab;touch-action:none;display:block;position:relative;}',
       '.dafeiyu-fish{width:64px;height:44px;display:block;transform-origin:50% 85%;animation:dafeiyu-bob 3.4s ease-in-out infinite;}',
       '.dafeiyu-fish[data-drag="1"]{cursor:grabbing;animation-play-state:paused;}',
       '.dafeiyu-fish[data-mood="happy"]{animation:dafeiyu-happy 1.1s ease-in-out infinite;}',
@@ -38,13 +38,13 @@ window.__ModuleLoader__.load({
       '@keyframes dafeiyu-eat{0%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(-2px) rotate(-4deg);}100%{transform:translateY(0) rotate(0deg);}}',
       '.dafeiyu-tail{transform-origin:47px 22px;animation:dafeiyu-wag 2.2s ease-in-out infinite;}',
       '@keyframes dafeiyu-wag{0%,100%{transform:rotate(0deg);}50%{transform:rotate(9deg);}}',
-      '.dafeiyu-bubble{pointer-events:none;position:absolute;left:62px;bottom:44px;max-width:230px;width:max-content;',
+      '.dafeiyu-bubble{pointer-events:none;position:absolute;left:56px;bottom:40px;max-width:230px;width:max-content;',
       'padding:7px 11px;border-radius:12px;font-size:12.5px;line-height:1.45;white-space:pre-wrap;',
       'background:var(--dsw-alias-bg-elevated,#ffffff);color:var(--dsw-alias-text-primary,#1a1a1a);',
       'border:1px solid var(--dsw-alias-border,rgba(0,0,0,.12));box-shadow:0 6px 20px rgba(0,0,0,.14);',
       'animation:dafeiyu-pop .16s ease-out;}',
       '@keyframes dafeiyu-pop{from{opacity:0;transform:translateY(4px) scale(.96);}to{opacity:1;transform:none;}}',
-      '.dafeiyu-menu{pointer-events:auto;position:absolute;left:62px;bottom:44px;min-width:132px;padding:4px;',
+      '.dafeiyu-menu{pointer-events:auto;position:absolute;left:56px;bottom:40px;min-width:132px;padding:4px;',
       'border-radius:10px;background:var(--dsw-alias-bg-elevated,#ffffff);',
       'border:1px solid var(--dsw-alias-border,rgba(0,0,0,.12));box-shadow:0 10px 28px rgba(0,0,0,.18);}',
       '.dafeiyu-menu button{display:block;width:100%;text-align:left;padding:6px 9px;border:0;border-radius:7px;',
@@ -69,12 +69,6 @@ window.__ModuleLoader__.load({
       try {
         window.localStorage.setItem(key, JSON.stringify(value));
       } catch (_) { /* storage unavailable */ }
-    }
-
-    function defaultPos() {
-      const vw = window.innerWidth || 1280;
-      const vh = window.innerHeight || 800;
-      return { x: Math.max(12, vw - 132), y: Math.max(12, vh - 140) };
     }
 
     function clampPos(p) {
@@ -120,9 +114,15 @@ window.__ModuleLoader__.load({
       }, kids);
     }
 
-    function Pet(props) {
-      const [pos, setPos] = React.useState(function () { return clampPos(readStore(POS_KEY, defaultPos())); });
-      const [hidden, setHidden] = React.useState(function () { return readStore(HIDE_KEY, false) === true; });
+    function Pet() {
+      const stored = readStore(POS_KEY, null);
+      const [pos, setPos] = React.useState(function () {
+        return stored && typeof stored.x === 'number' ? clampPos(stored) : { x: 0, y: 0 };
+      });
+      const [detached, setDetached] = React.useState(function () {
+        return !!(stored && stored.detached === true);
+      });
+      const [hidden, setHidden] = React.useState(false);
       const [mood, setMood] = React.useState('normal');
       const [bubble, setBubble] = React.useState('');
       const [menu, setMenu] = React.useState(false);
@@ -192,7 +192,11 @@ window.__ModuleLoader__.load({
           if (movedRef.current) setPos(clampPos({ x: d.px + dx, y: d.py + dy }));
         };
         const onUp = function () {
-          if (dragRef.current && movedRef.current) writeStore(POS_KEY, posRef.current);
+          if (dragRef.current && movedRef.current) {
+            const p = posRef.current;
+            setDetached(true);
+            writeStore(POS_KEY, { x: p.x, y: p.y, detached: true });
+          }
           dragRef.current = null;
           setDragging(false);
         };
@@ -210,17 +214,23 @@ window.__ModuleLoader__.load({
         if (e.button === 2) return;
         touch();
         movedRef.current = false;
-        dragRef.current = { cx: e.clientX, cy: e.clientY, px: pos.x, py: pos.y };
+        const rect = e.currentTarget.getBoundingClientRect();
+        dragRef.current = {
+          cx: e.clientX,
+          cy: e.clientY,
+          px: detached ? pos.x : rect.left,
+          py: detached ? pos.y : rect.top,
+          left: rect.left,
+          top: rect.top,
+        };
+        if (!detached) setPos(clampPos({ x: rect.left, y: rect.top }));
         setDragging(true);
         setMenu(false);
       };
 
       const onClick = function () {
         touch();
-        if (movedRef.current) {
-          movedRef.current = false;
-          return;
-        }
+        if (movedRef.current) { movedRef.current = false; return; }
         flashMood('happy', 2600);
         say();
       };
@@ -236,31 +246,32 @@ window.__ModuleLoader__.load({
         { id: 'feed', label: t.feed, run: function () { flashMood('eat', 3000); say(t.fed); } },
         { id: 'talk', label: t.talk, run: function () { flashMood('happy', 2600); say(); } },
         { id: 'sleep', label: mood === 'sleep' ? t.wake : t.sleep, run: function () { setMood(mood === 'sleep' ? 'normal' : 'sleep'); } },
-        { id: 'reset', label: t.reset, run: function () { const p = defaultPos(); setPos(p); writeStore(POS_KEY, p); } },
-        { id: 'hide', label: t.hide, run: function () { setHidden(true); writeStore(HIDE_KEY, true); } },
+        { id: 'reset', label: t.reset, run: function () {
+          setDetached(false);
+          setPos({ x: 0, y: 0 });
+          try { window.localStorage.removeItem(POS_KEY); } catch (_) { /* ignore */ }
+        } },
+        { id: 'hide', label: t.hide, run: function () { setHidden(true); } },
       ];
 
-      const style = { left: pos.x + 'px', top: pos.y + 'px' };
+      const wrapperProps = detached
+        ? { className: 'dafeiyu-float', style: { left: pos.x + 'px', top: pos.y + 'px' } }
+        : { className: 'dafeiyu-anchor' };
 
       if (hidden) {
-        return h('div', { className: 'dafeiyu-root', 'data-slot': props.slotName, style: style },
+        return h('div', { className: 'dafeiyu-anchor' },
           h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
           h('button', {
             type: 'button',
             className: 'dafeiyu-dot',
             title: t.show,
             'aria-label': t.show,
-            onClick: function () {
-              setHidden(false);
-              writeStore(HIDE_KEY, false);
-              touch();
-              say(t.back);
-            },
+            onClick: function () { setHidden(false); touch(); say(t.back); },
           }, '🐟')
         );
       }
 
-      return h('div', { className: 'dafeiyu-root', 'data-slot': props.slotName, style: style },
+      return h('div', wrapperProps,
         h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
         h('div', {
           className: 'dafeiyu-hit',
@@ -281,43 +292,22 @@ window.__ModuleLoader__.load({
       );
     }
 
-    const claim = { done: false, listeners: new Set() };
-
-    function OverlayPet() {
-      React.useEffect(function () {
-        claim.done = true;
-        claim.listeners.forEach(function (fn) { fn(); });
-        claim.listeners.clear();
-      }, []);
-      return h(Pet, { slotName: 'shell.overlay' });
-    }
-
-    function DockPet() {
-      const [show, setShow] = React.useState(false);
-      React.useEffect(function () {
-        const id = window.setTimeout(function () {
-          if (!claim.done) setShow(true);
-        }, 400);
-        const fn = function () { setShow(false); };
-        claim.listeners.add(fn);
-        return function () {
-          window.clearTimeout(id);
-          claim.listeners.delete(fn);
-        };
-      }, []);
-      if (!show) return null;
-      return h(Pet, { slotName: 'conversation.composer.dock' });
-    }
-
     return {
       inject: ['slots'],
       apply(ctx) {
-        ctx.slots.inject('shell.overlay', function () {
-          return ctx.slots.register({ name: 'shell.overlay', id: 'dafeiyu-overlay', order: 900 }, OverlayPet);
-        });
-        ctx.slots.inject('conversation.composer.dock', function () {
-          return ctx.slots.register({ name: 'conversation.composer.dock', id: 'dafeiyu-dock', order: 5 }, DockPet);
-        });
+        try {
+          ctx.slots.inject('conversation.composer.dock', function () {
+            return ctx.slots.register({
+              name: 'conversation.composer.dock',
+              id: 'dafeiyu-dock',
+              order: 5,
+            }, Pet);
+          });
+        } catch (err) {
+          if (typeof console !== 'undefined' && console.warn) {
+            console.warn('[dafeiyu] slot registration failed:', err);
+          }
+        }
       },
     };
   },
