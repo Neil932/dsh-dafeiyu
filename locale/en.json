@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Dafeiyu pet",
+    "description": "Draws a small blue fat fish at the bottom of the message composer; it bobs gently while you write. Decorative only: it sends no network requests, never reads your conversation, and changes no state. Turn the plugin off in Plugins to hide it."
+  }
+}
